@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My To-Do List</title>
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 20px;
+    background: #f0f2f5;
+}
+h1 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+}
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+form select, form input {
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    flex: 1 1 150px;
+}
+form button {
+    padding: 10px 20px;
+    border: none;
+    background-color: #28a745;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+form button:hover {
+    background-color: #218838;
+}
+
+button#showCompletedBtn {
+    margin-bottom: 15px;
+    background-color: #007bff;
+}
+button#showCompletedBtn:hover {
+    background-color: #0056b3;
+}
+
+.task-column {
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+.task-column h2 {
+    text-align: center;
+    margin-bottom: 10px;
+    color: #555;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+}
+th {
+    background-color: #007bff;
+    color: white;
+    border-radius: 6px;
+}
+tr:hover {
+    background-color: #f9f9f9;
+}
+.delete-btn {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.delete-btn:hover {
+    background-color: #c82333;
+}
+.completed {
+    color: #888;
+    text-decoration: line-through;
+}
+</style>
+</head>
+<body>
+
+<h1>My To-Do List</h1>
+
+<form id="taskForm">
+    <input list="predefinedTasks" id="taskName" placeholder="Task Name" required>
+    <datalist id="predefinedTasks">
+        <option value="Buy Groceries">
+        <option value="Send Email">
+        <option value="Marriage">
+        <option value="Call Client">
+        <option value="Workout">
+        <option value="Read Book">
+    </datalist>
+
+    <input type="text" id="assignedBy" placeholder="Assigned By" required>
+    <input type="date" id="presentDate" required>
+    <input type="date" id="dueDate" required>
+    <input type="text" id="description" placeholder="Notes / description">
+
+    <button type="submit">Add Task</button>
+</form>
+
+<div class="task-column">
+    <h2>Pending Tasks</h2>
+    <table id="pendingTable">
+        <thead>
+            <tr>
+                <th>Task</th>
+                <th>Assigned By</th>
+                <th>Created On</th>
+                <th>Due Date</th>
+                <th>Notes</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<button id="showCompletedBtn">Show Completed Tasks</button>
+
+<div class="task-column" id="completedSection" style="display:none;">
+    <h2>Completed Tasks</h2>
+    <table id="completedTable">
+        <thead>
+            <tr>
+                <th>Task</th>
+                <th>Assigned By</th>
+                <th>Created On</th>
+                <th>Due Date</th>
+                <th>Notes</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+const form = document.getElementById('taskForm');
+const pendingTable = document.getElementById('pendingTable').querySelector('tbody');
+const completedTable = document.getElementById('completedTable').querySelector('tbody');
+const completedSection = document.getElementById('completedSection');
+const showCompletedBtn = document.getElementById('showCompletedBtn');
+let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+displayTasks();
+showCompletedBtn.addEventListener('click', () => {
+    completedSection.style.display = completedSection.style.display === 'none' ? 'block' : 'none';
+    showCompletedBtn.textContent = completedSection.style.display === 'none' ? 'Show Completed Tasks' : 'Hide Completed Tasks';
+});
+form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const task = {
+        name: document.getElementById('taskName').value,
+        assignedBy: document.getElementById('assignedBy').value,
+        presentDate: document.getElementById('presentDate').value,
+        dueDate: document.getElementById('dueDate').value,
+        description: document.getElementById('description').value,
+        status: "Pending"
+    };
+    tasks.push(task);
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+    displayTasks();
+    form.reset();
+});
+function displayTasks(){
+    pendingTable.innerHTML = '';
+    completedTable.innerHTML = '';
+    tasks.forEach((task,index) => {
+        const row = document.createElement('tr');
+        row.className = task.status === "Completed" ? 'completed' : '';
+        row.innerHTML = `
+            <td>${task.name}</td>
+            <td>${task.assignedBy}</td>
+            <td>${task.presentDate}</td>
+            <td>${task.dueDate}</td>
+            <td>${task.description}</td>
+            <td>
+                <select onchange="changeStatus(${index}, this.value)">
+                    <option value="Pending" ${task.status==="Pending"?"selected":""}>Pending</option>
+                    <option value="Completed" ${task.status==="Completed"?"selected":""}>Completed</option>
+                </select>
+            </td>
+            <td><button class="delete-btn" onclick="deleteTask(${index})">Delete</button></td>`;
+        if(task.status === "Pending") {
+            pendingTable.appendChild(row);
+        } else{
+            completedTable.appendChild(row);
+        }
+    });
+}
+function deleteTask(index){
+    tasks.splice(index,1);
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+    displayTasks();
+}
+function changeStatus(index, status){
+    tasks[index].status = status;
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+    displayTasks();
+}
+</script>
+
+</body>
+</html>
